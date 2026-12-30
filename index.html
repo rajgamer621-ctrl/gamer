@@ -88,7 +88,7 @@ dialog label{display:flex;justify-content:space-between;align-items:center;gap:1
       <label>Your name <input id="name" maxlength="14" autocomplete="nickname"></label>
       <div class="row"><button type="button" id="create">Create room</button><input id="code" maxlength="4" placeholder="CODE" aria-label="Room code" autocapitalize="characters" autocomplete="off"><button type="button" id="join">Join</button><button type="button" id="solo">Play solo</button></div>
       <div class="row"><button type="button" id="p2pHost">Manual connection backup: host</button><button type="button" id="p2pJoin">Manual connection backup: join</button></div>
-      <p>Online rooms use internet matchmaking and WebRTC. Create a room, share its invite link or 4-letter code, and keep the host's game open.</p>
+      <p>Create a room and share its invite link or 4-letter code.</p>
     </div>
     <div id="room" hidden>
       <div class="row"><span class="plate" id="codeText"></span><button type="button" id="invite">Copy invite link</button></div>
@@ -47590,37 +47590,51 @@ Bad Bone Indices = ` + p;
         let say = t => $t("netmsg").textContent = t;
         function connect(first) {
             if (ws) ws.onclose = null, ws.close();
-            if (location.protocol === "file:") return say("Start the PC server first, then open its game address.");
+            if (location.protocol === "file:") return say("Open the hosted game address to play online.");
             say("Connecting…");
-            let stopped = false, connection = null, queue = [];
-            const sock = ws = { readyState: 0, send: s => queue.push(JSON.parse(s)), close: () => { stopped = true; sock.readyState = 3; } };
-            const post = async data => {
-                const r = await fetch('/game', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            let stopped = false, connection, events, stateBusy = false, latestState = null, controls = Promise.resolve();
+            const sock = ws = { readyState: 0, send: s => {
+                const m = JSON.parse(s);
+                if (m.t === "st") { latestState = m; flushState(); }
+                else controls = controls.then(() => post({connection, message:m})).catch(fail);
+            }, close: () => { stopped = true; sock.readyState = 3; events?.close(); } };
+            async function post(data) {
+                if (stopped) return;
+                const r = await fetch('/game', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
                 if (!r.ok) throw Error('Connection failed');
-                return r.json();
-            };
-            const loop = async () => {
+                const result = await r.json();
+                for (const m of result.messages || []) receive(m);
+                return result;
+            }
+            async function flushState() {
+                if (stateBusy || !latestState || stopped) return;
+                stateBusy = true;
+                const m = latestState; latestState = null;
+                try { await post({connection, message:m}); } catch { fail(); }
+                stateBusy = false;
+                if (latestState) flushState();
+            }
+            function fail() {
+                if (stopped || ws !== sock) return;
+                sock.close();
+                if (!token) return say("Could not reach the game server.");
+                say("Connection lost. Reconnecting…");
+                if (++retry < 40) setTimeout(() => ws === sock && connect({t:'join', code, token}), Math.min(5000, 800 * retry));
+            }
+            (async () => {
                 try {
                     connection = (await post({open:true})).connection;
-                    sock.readyState = 1; retry = 0; queue.push(first);
-                    while (!stopped) {
-                        const batch = queue.splice(0);
-                        if (!batch.length) batch.push(null);
-                        for (const message of batch) {
-                            const result = await post({connection, message});
-                            for (const m of result.messages || []) receive(m);
-                        }
-                        await new Promise(r => setTimeout(r, 65));
-                    }
-                } catch {
-                    sock.readyState = 3;
-                    if (stopped || ws !== sock) return;
-                    if (!token) return say("Could not reach the game server.");
-                    say("Connection lost. Reconnecting…");
-                    if (++retry < 40) setTimeout(() => ws === sock && connect({t:'join', code, token}), Math.min(5000, 800 * retry));
-                }
-            };
-            loop();
+                    if (stopped) return;
+                    events = new EventSource('/events?connection=' + encodeURIComponent(connection));
+                    events.onopen = () => {
+                        if (stopped) return;
+                        sock.readyState = 1; retry = 0;
+                        controls = controls.then(() => post({connection, message:first})).catch(fail);
+                    };
+                    events.onmessage = e => { if (!stopped) receive(JSON.parse(e.data)); };
+                    events.onerror = fail;
+                } catch { fail(); }
+            })();
         }
         function receive(m) {
             if (m.t === "joined") { myId = m.you; token = m.token; code = m.code; say(""); if (!solo && !peer) session.set({ code, token }); $t("home").hidden = true; $t("room").hidden = entered; }
