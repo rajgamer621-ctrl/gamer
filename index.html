@@ -106,7 +106,7 @@ dialog label{display:flex;justify-content:space-between;align-items:center;gap:1
     <div><label for="p2pIn" id="p2pInLabel"></label><textarea id="p2pIn" rows="4" spellcheck="false"></textarea><button type="button" id="p2pGo"></button></div>
     <p id="p2pNote" role="status"></p><button type="button" id="p2pClose">Close</button></div></div>
   <dialog id="menu"><form method="dialog"><h2>Paused</h2>
-    <label>Graphics <select id="o_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <label>Graphics <select id="o_quality"><option value="performance">Performance (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
     <label>Look sensitivity <input id="o_sens" type="range" min="0.3" max="2.5" step="0.1"></label>
     <label>Field of view <input id="o_fov" type="range" min="60" max="100" step="1"></label>
     <label>Brightness <input id="o_bright" type="range" min="0.7" max="2" step="0.1"></label>
@@ -47431,13 +47431,13 @@ Bad Bone Indices = ` + p;
                 continue;
             let z = Se === X ? 1 : 0;
             J[Se] = Math.max(0, Math.min(1, (J[Se] ?? 0) + Math.sign(z - (J[Se] ?? 0)) * le * 5)), J[Se] <= 0 && !z ? Y.stop() : Y.setWeightForAllAnimatables(J[Se]);
-        } }, face(le) { le !== ne && (ne = le, eZ(oe.getContext(), t, le), oe.update()); }, setVisible(le) { for (let Se of m)
+        } }, face(le) { le !== ne && (ne = le, eZ(oe.getContext(), t, le), oe.update()); }, setVisible(le) { if (this.visibleState === le) return; this.visibleState = le; for (let Se of m)
             Se.setEnabled(le); }, hideHead(le) { for (let Se of _)
             Se.isVisible = !le; }, dispose() { this.setVisible(!1); } }; }
     function tZ(r, e) { let i = FS(r, e, { id: "Eighth", f: !1, skin: "#050506", hair: "#000000", style: "long", top: "#08080a", legs: "#060608", shoe: "#050505", h: 1.14, w: .68, kurta: !0 }), n = ni(r, "blank", { color: "#b9b4a8", rough: .6 }); n.backFaceCulling = !1, n.twoSidedLighting = !0; for (let s of i.headMeshes)
         s.name === "head" && (s.material = n); for (let s of i.headMeshes)
         s.name !== "head" && s.name !== "hair" && s.name !== "locks" && (s.setEnabled(!1), s.metadata = "gone"); for (let s of ["LeftForeArm", "RightForeArm", "LeftHand", "RightHand"])
-        i.nodes[s].scaling.setAll(1.14); return i.setVisible = s => { for (let a of i.meshes)
+        i.nodes[s].scaling.setAll(1.14); return i.setVisible = s => { if (i.visibleState === s) return; i.visibleState = s; for (let a of i.meshes)
         a.setEnabled(s && a.metadata !== "gone"); }, i; }
     function iZ() { let r, e, t, i = 0, n = 0, s = !1, a = (f, c, u, h) => { let d = r.createGain(); d.gain.setValueAtTime(1e-4, c), d.gain.exponentialRampToValueAtTime(u, c + .012), d.gain.exponentialRampToValueAtTime(1e-4, c + h), f.connect(d).connect(e); }, o = (f, c, u, h = "lowpass", d = 0) => { if (!r)
         return; let p = r.currentTime + d, m = r.createBufferSource(), _ = r.createBiquadFilter(); m.buffer = t, m.loop = !0, _.type = h, _.frequency.value = f, m.connect(_), a(_, p, c, u), m.start(p, Math.random()), m.stop(p + u + .05); }, l = (f, c, u, h, d = "sine", p = 0) => { if (!r)
@@ -47458,7 +47458,7 @@ Bad Bone Indices = ` + p;
         } }, set: r => { try {
             localStorage.setItem("night-s7", JSON.stringify(r));
         }
-        catch { } } }, Zn = { sens: 1, bright: 1, fov: 75, quality: "medium", bob: !0, sound: !0, ...rZ.get() }, Eie = r => Math.atan2(Math.sin(r), Math.cos(r)), Ro = (r, e, t) => Math.max(e, Math.min(t, r)), wS = matchMedia("(pointer: coarse)").matches;
+        catch { } } }, Zn = { sens: 1, bright: 1, fov: 75, quality: "performance", bob: !0, sound: !0, ...rZ.get() }, Eie = r => Math.atan2(Math.sin(r), Math.cos(r)), Ro = (r, e, t) => Math.max(e, Math.min(t, r)), wS = matchMedia("(pointer: coarse)").matches;
     // ---------------------------------------------------------------- audio
     // Plays public/sounds/<name>.mp3 when present, otherwise a synthesised stand-in.
     function makeAudio() {
@@ -47526,8 +47526,9 @@ Bad Bone Indices = ` + p;
     }
 
     // ---------------------------------------------------------------- game
+    if (!Zn.performancePresetV1) { Zn.quality = "performance"; Zn.performancePresetV1 = true; rZ.set(Zn); }
     async function Tie() {
-        let canvas = $t("view"), engine = new Qe(canvas, true, { stencil: false, powerPreference: "high-performance" }), scene = new De(engine);
+        let canvas = $t("view"), engine = new Qe(canvas, false, { stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false, doNotHandleContextLost: false }, false), scene = new De(engine);
         scene.useRightHandedSystem = true; scene.clearColor = new We(.004, .007, .014, 1); scene.fogMode = De.FOGMODE_EXP2; scene.fogDensity = .038; scene.fogColor = new je(.008, .012, .022); scene.skipPointerMovePicking = true;
         let ip = scene.imageProcessingConfiguration; ip.toneMappingEnabled = true; ip.toneMappingType = hr.TONEMAPPING_ACES; ip.exposure = 1.5 * Zn.bright; ip.contrast = 1.15; ip.vignetteEnabled = true; ip.vignetteWeight = 3.2;
         let cam = new Ep("cam", st(0, 1.6, 0), scene); cam.minZ = .05; cam.maxZ = 60; cam.inputs.clear();
@@ -47781,17 +47782,33 @@ Bad Bone Indices = ` + p;
         }
 
         // ---------------- settings and input
-        let shadowGen = null, pipe = null;
+        let shadowGen = null, pipe = null, renderScale = 1, perfTime = 0, perfFrames = 0;
+        function performanceScale() {
+            const height = Math.max(1, canvas.clientHeight), width = Math.max(1, canvas.clientWidth);
+            return Math.max(1, height / 900, width / 1600);
+        }
+        function tunePerformance(dt) {
+            if (Zn.quality !== "performance" || document.hidden) return;
+            perfTime += dt; perfFrames++;
+            if (perfTime < 2) return;
+            const fps = perfFrames / perfTime, base = performanceScale();
+            let next = renderScale;
+            if (fps < 48) next = Math.min(Math.max(base * 1.5, 1.6), renderScale * 1.12);
+            else if (fps > 58) next = Math.max(base, renderScale / 1.06);
+            if (Math.abs(next - renderScale) > .03) { renderScale = next; engine.setHardwareScalingLevel(next); }
+            perfTime = 0; perfFrames = 0;
+        }
         function shadows() {
             let q = Zn.quality, dpr = window.devicePixelRatio || 1;
-            engine.setHardwareScalingLevel(q === "low" ? 1.5 : 1 / Math.min(dpr, q === "medium" ? 1.25 : q === "high" ? 1.5 : 2));
+            renderScale = q === "performance" ? performanceScale() : q === "low" ? 1.5 : 1 / Math.min(dpr, q === "medium" ? 1.25 : q === "high" ? 1.5 : 2);
+            perfTime = perfFrames = 0; engine.setHardwareScalingLevel(renderScale);
             shadowGen?.dispose(); shadowGen = null;
-            if (q !== "low") {
+            if (q !== "low" && q !== "performance") {
                 shadowGen = new ar(q === "ultra" ? 2048 : q === "high" ? 1536 : 1024, torch); shadowGen.usePercentageCloserFiltering = true; shadowGen.bias = .0015; shadowGen.normalBias = .02; shadowGen.filteringQuality = q === "ultra" ? ar.QUALITY_HIGH : ar.QUALITY_MEDIUM;
                 for (let m of [...casters, ...scene.meshes.filter(m => m.name === "blanket" || m.name.endsWith("_part") && !(me && me.meshes.includes(m)))]) shadowGen.addShadowCaster(m, false), m.receiveShadows = true;
             }
             pipe?.dispose(); pipe = null;
-            if (q !== "low") { pipe = new Mp("fx", true, scene, [cam]); pipe.fxaaEnabled = true; pipe.samples = q === "medium" ? 2 : 4; pipe.bloomEnabled = q !== "medium"; pipe.bloomThreshold = .82; pipe.bloomWeight = .22; pipe.bloomScale = .5; pipe.grainEnabled = true; pipe.grain.intensity = 7; pipe.grain.animated = true; pipe.chromaticAberrationEnabled = q !== "medium"; pipe.chromaticAberration.aberrationAmount = 0; pipe.sharpenEnabled = q === "ultra"; pipe.sharpen.edgeAmount = .15; }
+            if (q !== "low" && q !== "performance") { pipe = new Mp("fx", true, scene, [cam]); pipe.fxaaEnabled = true; pipe.samples = q === "ultra" ? 4 : 1; pipe.bloomEnabled = q !== "medium"; pipe.bloomThreshold = .82; pipe.bloomWeight = .22; pipe.bloomScale = .5; pipe.grainEnabled = true; pipe.grain.intensity = 7; pipe.grain.animated = false; pipe.chromaticAberrationEnabled = q !== "medium"; pipe.chromaticAberration.aberrationAmount = 0; pipe.sharpenEnabled = q === "ultra"; pipe.sharpen.edgeAmount = .15; }
         }
         let look = (dx, dy, k) => { if (paused || P.lock) return; P.yaw -= dx * k * Zn.sens; P.pitch = Ro(P.pitch - dy * k * Zn.sens, -1.25, 1.1); };
         let drag = null;
@@ -47854,7 +47871,7 @@ Bad Bone Indices = ` + p;
             for (let t of Object.values(mates)) {
                 let s = t.s; if (!s) { t.model.setVisible(false); continue; }
                 if (!over) {
-                    let k = Math.min(1, dt * 12), ox = t.x, oz = t.z;
+                    let k = Math.min(1, dt * 20), ox = t.x, oz = t.z;
                     t.x += (s.x - t.x) * k; t.z += (s.z - t.z) * k; t.yaw += Eie(s.cy - t.yaw) * k;
                     let d = Math.hypot(t.x - P.x, t.z - P.z);
                     if ((t.stride += Math.hypot(t.x - ox, t.z - oz)) > .68) t.stride = 0, d < 7 && sfx.step(s.sp > 2.1, .8 / (1 + d), pan(t.x, t.z));
@@ -47968,27 +47985,28 @@ Bad Bone Indices = ` + p;
             $t("stamina").hidden = P.stamina > .99; $t("air").hidden = P.air > .99;
             $t("held").hidden = !(holding && ent); $t("downed").hidden = !P.down;
         }
-        let sent = 0;
+        let sent = 0, hudTimer = 0;
         function frame(dt) {
             clock += dt;
             for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
             move(dt); others(dt); fear = Math.max(0, fear - dt * .05); let near = monster(dt); story(dt); ambient(dt); camera(dt);
-            for (let c of [me, stranger, copy, ...Object.values(cast).filter(c => c !== me), ...(follower && world.double ? [follower] : [])]) c.update(dt);
+            for (let c of [me, stranger, copy, ...Object.values(cast).filter(c => c !== me), ...(follower && world.double ? [follower] : [])]) if (c.visibleState) c.update(dt);
             reach -= dt; shake = Math.max(0, shake - dt * .8); glitch = Math.max(0, glitch - dt * .6);
             if ((sinceBreath -= dt) <= 0 && fear > .3 && !holding) sinceBreath = 1.6 - fear * .6, sfx.breath(Math.random() < .5);
             sfx.update(dt, fear, near);
             if (sub.t > 0 && (sub.t -= dt) <= 0) $t("sub").classList.remove("show");
             if (pipe?.chromaticAberration) pipe.chromaticAberration.aberrationAmount = glitch * 45;
             ip.vignetteWeight = 3.2 + fear * 4 + (holding ? 2 : 0) + (P.down ? 6 : 0);
-            overlay(dt);
+            if ((hudTimer -= dt) <= 0) { overlay(.05); hudTimer = .05; }
             if ((sent -= dt) <= 0 && !over) sent = 1 / 15, send({ t: "st", x: P.x, z: P.z, yaw: P.yaw, cy: P.camYaw, pitch: P.pitch, cr: P.crouch, sp: P.speed, torch: torchOn && world.torch, br: holding });
         }
         engine.runRenderLoop(() => {
             let dt = Math.min(engine.getDeltaTime() / 1e3, .05);
+            tunePerformance(dt);
             if (!me) { clock += dt; let z = 1.5 + (Math.sin(clock * .07) + 1) * 4; cam.position.set(wx(.72), 1.55, z); cam.setTarget(st(wx(.6), 1.4, z + 3)); cam.fov = 1.15; ambient(dt); scene.render(); return; }
             frame(dt); scene.render();
         });
-        addEventListener("resize", () => engine.resize()); new ResizeObserver(() => engine.resize()).observe(canvas);
+        addEventListener("resize", () => { engine.resize(); if (Zn.quality === "performance") { renderScale = performanceScale(); engine.setHardwareScalingLevel(renderScale); } }); new ResizeObserver(() => engine.resize()).observe(canvas);
         tableTorch(); shadows();
 
         // ---------------- menu and lobby
