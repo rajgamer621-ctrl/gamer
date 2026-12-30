@@ -32,6 +32,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #sub{position:absolute;left:16px;right:16px;bottom:11%;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 14px #000;opacity:0;transition:opacity .3s}
 #sub.show{opacity:1}#sub b{display:block;font:500 16px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#8fb4e8}
 #held{position:absolute;left:0;right:0;top:44%;text-align:center;color:var(--dim)}
+#netPing{display:block;color:#9cb8b0;font-size:12px;margin-top:3px}#netPing[hidden]{display:none}
 #touch{display:none}
 #start>:first-child{margin-top:auto}#start>*{flex-shrink:0}
 @media (max-height:640px){#start h1{font-size:44px}#start h1 br{display:none}}
@@ -68,7 +69,7 @@ dialog label{display:flex;justify-content:space-between;align-items:center;gap:1
 <div id="stage">
   <canvas id="view" aria-label="Game view"></canvas>
   <div id="hud" class="layer" hidden>
-    <div id="top"><div><div id="you"></div><div id="goal"></div></div><button type="button" id="menuBtn">Menu</button></div>
+    <div id="top"><div><div id="you"></div><div id="goal"></div><small id="netPing" hidden></small></div><button type="button" id="menuBtn">Menu</button></div>
     <div id="dot"></div><div id="prompt"></div><div id="warn" aria-live="assertive"></div><div id="held" hidden>Holding breath…</div>
     <div id="sub" aria-live="polite"></div>
     <div id="tags"></div><div id="downed" hidden>You are down. Wait for a friend.</div>
@@ -47562,6 +47563,17 @@ Bad Bone Indices = ` + p;
         let P = { x: -.45, z: 1, yaw: 0, pitch: -.05, camYaw: 0, crouch: false, speed: 0, lock: false, down: false, stamina: 1, air: 1 };
         let view = "first", camDist = 1.6, torchOn = false, fear = 0, clock = 0, paused = true, bob = 0, shake = 0, glitch = 0, stride = 0, reach = 0, reachAt = null, holding = false, sinceBreath = 0, eye = 1.6;
         let keys = new Set, stick = { x: 0, y: 0 }, timers = [], later = (t, fn) => timers.push({ t, fn }), things = [], focus = null;
+        let pingMs = null, pingSamples = [];
+        async function measurePing() {
+            if (!entered || solo || !ws || ws.readyState !== 1 || document.hidden) return;
+            const start = performance.now();
+            try { const r = await fetch("/ping", {cache:"no-store"}); if (!r.ok) return;
+                pingSamples.push(performance.now() - start); if (pingSamples.length > 5) pingSamples.shift();
+                pingMs = [...pingSamples].sort((a,b) => a-b)[Math.floor(pingSamples.length/2)];
+                const el = $t("netPing"); el.hidden = false; el.textContent = "Server: " + Math.round(pingMs) + " ms";
+            } catch { const el = $t("netPing"); el.hidden = false; el.textContent = "Server: reconnecting"; }
+        }
+        setInterval(measurePing, 5000);
         let mates = {}, ent = null, entShown = 0, follower = null, beds = [], pings = [], sawGhost = false, ghostAt = 0;
 
         // ---------------- HUD helpers
@@ -47593,10 +47605,10 @@ Bad Bone Indices = ` + p;
             if (ws) ws.onclose = null, ws.close();
             if (location.protocol === "file:") return say("Open the hosted game address to play online.");
             say("Connecting…");
-            let stopped = false, connection, events, stateBusy = false, latestState = null, controls = Promise.resolve();
+            let stopped = false, connection, events, inFlight = 0, stateSeq = 0, latestState = null, controls = Promise.resolve();
             const sock = ws = { readyState: 0, send: s => {
                 const m = JSON.parse(s);
-                if (m.t === "st") { latestState = m; flushState(); }
+                if (m.t === "st") { latestState = {...m, seq: ++stateSeq, time: performance.now()}; flushState(); }
                 else controls = controls.then(() => post({connection, message:m})).catch(fail);
             }, close: () => { stopped = true; sock.readyState = 3; events?.close(); } };
             async function post(data) {
@@ -47607,13 +47619,10 @@ Bad Bone Indices = ` + p;
                 for (const m of result.messages || []) receive(m);
                 return result;
             }
-            async function flushState() {
-                if (stateBusy || !latestState || stopped) return;
-                stateBusy = true;
-                const m = latestState; latestState = null;
-                try { await post({connection, message:m}); } catch { fail(); }
-                stateBusy = false;
-                if (latestState) flushState();
+            function flushState() {
+                if (inFlight >= 3 || !latestState || stopped) return;
+                const m = latestState; latestState = null; inFlight++;
+                post({connection, message:m}).catch(fail).finally(() => { inFlight--; flushState(); });
             }
             function fail() {
                 if (stopped || ws !== sock) return;
@@ -47715,6 +47724,7 @@ Bad Bone Indices = ` + p;
             if (world.step > 4) phone.setEnabled(false), screen.setEnabled(false);
             lights(world.step > 1 ? 0 : .55); if (world.step >= 7) lights(.35);
             goal(goals()); shadows(); lockMouse();
+            if (!solo) measurePing();
             if (!m.resume) sub("2:40 a.m. Something woke you.", "", 4), later(5, () => world.step === 1 && sub(wS ? "Drag to look. Use the circle to walk. Ping calls your friends." : "WASD move, E use, V camera, Q call your friends.", "", 6));
         }
         function snapshot(m) {
@@ -47724,7 +47734,19 @@ Bad Bone Indices = ` + p;
                 if (s.c === me.look.id) { P.down = s.down; continue; }
                 let t = mates[s.c]; if (!t) continue;
                 t.down = s.down; t.on = s.on;
-                if (s.x !== undefined) { if (!t.s) t.x = s.x, t.z = s.z, t.yaw = s.cy; t.s = s; }
+                if (s.x !== undefined) {
+                    if (!t.s) t.x = s.x, t.z = s.z, t.yaw = s.cy;
+                    if (s.time && s.time !== t.s?.time) {
+                        const elapsed = (s.time - (t.s?.time || s.time)) / 1000;
+                        if (elapsed > 0 && elapsed < 1) {
+                            let vx = (s.x - t.s.x) / elapsed, vz = (s.z - t.s.z) / elapsed;
+                            const speed = Math.hypot(vx, vz), scale = speed > 4.5 ? 4.5 / speed : 1;
+                            t.vx = vx * scale; t.vz = vz * scale;
+                        } else t.vx = t.vz = 0;
+                        t.receivedAt = performance.now();
+                    }
+                    t.s = s;
+                }
             }
         }
         let pan = (x, z) => { let dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz) || 1; return Ro((-Math.cos(P.yaw) * dx + Math.sin(P.yaw) * dz) / d, -1, 1); };
@@ -47872,7 +47894,11 @@ Bad Bone Indices = ` + p;
                 let s = t.s; if (!s) { t.model.setVisible(false); continue; }
                 if (!over) {
                     let k = Math.min(1, dt * 20), ox = t.x, oz = t.z;
-                    t.x += (s.x - t.x) * k; t.z += (s.z - t.z) * k; t.yaw += Eie(s.cy - t.yaw) * k;
+                    const age = t.receivedAt ? Math.max(0, (performance.now() - t.receivedAt) / 1000) : 0;
+                    const lead = Math.min(.16, age + Math.min(.08, (pingMs || 0) / 2000));
+                    const decay = Math.max(0, 1 - Math.max(0, age - .16) * 5);
+                    const tx = s.x + (t.vx || 0) * lead * decay, tz = s.z + (t.vz || 0) * lead * decay;
+                    t.x += (tx - t.x) * k; t.z += (tz - t.z) * k; t.yaw += Eie(s.cy - t.yaw) * k;
                     let d = Math.hypot(t.x - P.x, t.z - P.z);
                     if ((t.stride += Math.hypot(t.x - ox, t.z - oz)) > .68) t.stride = 0, d < 7 && sfx.step(s.sp > 2.1, .8 / (1 + d), pan(t.x, t.z));
                     t.model.setVisible(true);

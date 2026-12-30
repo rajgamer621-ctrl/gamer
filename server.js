@@ -9,6 +9,7 @@ const port = Number(process.env.PORT || 8080);
 const json = (res, data, status = 200) => { res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store'}); res.end(JSON.stringify(data)); };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/ping') return json(res, {ok:true});
   if (req.method === 'GET' && url.pathname === '/events') {
     const c = clients.get(url.searchParams.get('connection'));
     if (!c) return json(res, {}, 410);
@@ -57,7 +58,17 @@ const server = http.createServer(async (req, res) => {
           if (typeof id === 'string') c.send({t:'error', msg:id, gone:!!m.token});
           else { c.room = room; c.member = id; }
         }
-      } else if (c.room) c.room.handle(c.member, m);
+      } else if (c.room) {
+        if (m.t === 'st') {
+          if (!Number.isFinite(m.seq) || m.seq <= (c.stateSeq ?? -1)) return json(res, {});
+          c.stateSeq = m.seq;
+        }
+        c.room.handle(c.member, m);
+        if (m.t === 'st') {
+          const member = c.room.members.find(x => x.id === c.member);
+          if (member?.s) member.s.time = Number.isFinite(m.time) ? m.time : 0;
+        }
+      }
     }
     return json(res, {messages:c.queue.splice(0)});
   } catch { return json(res, {error:'Invalid request'}, 400); }
