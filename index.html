@@ -45,11 +45,21 @@ input:not([type=range]):not([type=checkbox]){font:700 15px var(--body);color:var
 .tag{position:absolute;left:0;top:0;font:800 18px var(--disp);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 4px #000,0 0 8px #000}.tag.alert{color:var(--signal)}
 #downed{position:absolute;left:0;right:0;top:28%;text-align:center;font:800 28px var(--disp);text-transform:uppercase;color:var(--signal)}
 #bars{position:absolute;left:50%;transform:translateX(-50%);bottom:5%;display:flex;gap:10px}#bars meter{width:110px}
-@media (pointer:coarse){#touch{display:block}#sub{bottom:190px;font-size:16px}
-#stick{position:absolute;left:18px;bottom:24px;width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,255,255,.25);touch-action:none;display:grid;place-items:center}
-#stick i{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.28)}
-#btns{position:absolute;right:12px;bottom:20px;display:grid;grid-template-columns:repeat(2,78px);gap:8px}
-#btns button{padding:12px 0;touch-action:none}#bUse.ready{background:var(--enamel);border-color:var(--ink)}}
+
+ .touch-enabled #touch{display:block}
+ .touch-enabled #sub{bottom:24%;font-size:clamp(14px,2.4vw,18px)}
+ .touch-enabled #stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:clamp(100px,24vmin,150px);height:clamp(100px,24vmin,150px);border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(10,18,30,.22);touch-action:none;display:grid;place-items:center;pointer-events:auto}
+ .touch-enabled #stick i{width:40%;height:40%;border-radius:50%;background:rgba(255,255,255,.38);pointer-events:none}
+ .touch-enabled #btns{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,clamp(62px,13vmin,90px));gap:6px;pointer-events:auto}
+ .touch-enabled #btns button{min-height:clamp(38px,8vmin,54px);padding:3px 2px;font-size:clamp(12px,2.7vmin,16px);touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:8px;background:rgba(12,18,30,.76)}
+ .touch-enabled #btns button:active,.touch-enabled #btns button[aria-pressed=true],.touch-enabled #bUse.ready{background:var(--enamel);border-color:var(--ink)}
+ .touch-enabled #view{touch-action:none}
+ @media (orientation:landscape) and (max-height:500px){
+  .touch-enabled #btns{grid-template-columns:repeat(3,clamp(52px,12vh,75px));gap:5px}
+  .touch-enabled #btns button{min-height:clamp(34px,10vh,44px);font-size:12px}
+  .touch-enabled #stick{width:clamp(90px,31vh,130px);height:clamp(90px,31vh,130px);bottom:12px}
+  .touch-enabled #sub{bottom:12%}
+ }
 #p2p{display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:16px;background:rgba(2,3,6,.9);z-index:5}
 #p2pCard{display:flex;flex-direction:column;gap:14px;width:min(560px,100%);margin:auto}#p2pCard h2{margin:0;font:800 34px var(--disp);text-transform:uppercase}
 #p2pCard textarea{display:block;box-sizing:border-box;width:100%;margin:6px 0;background:#0b111c;color:var(--ink);border:1px solid #46536b;font:12px monospace;word-break:break-all;user-select:text;-webkit-user-select:text}
@@ -76,7 +86,7 @@ dialog label{display:flex;justify-content:space-between;align-items:center;gap:1
     <div id="bars"><meter id="stamina" min="0" max="1" aria-label="Stamina" hidden></meter><meter id="air" min="0" max="1" aria-label="Breath" hidden></meter></div>
     <div id="touch">
       <div id="stick"><i></i></div>
-      <div id="btns"><button type="button" id="bView">Camera</button><button type="button" id="bTorch">Torch</button><button type="button" id="bCrouch">Crouch</button><button type="button" id="bBreath">Hold breath</button><button type="button" id="bPing">Call</button><button type="button" id="bUse">Use</button></div>
+      <div id="btns"><button type="button" id="bView">Camera</button><button type="button" id="bTorch">Torch</button><button type="button" id="bCrouch">Crouch</button><button type="button" id="bBreath">Hold breath</button><button type="button" id="bPing">Call</button><button type="button" id="bSprint" aria-pressed="false">Run</button><button type="button" id="bUse">Use</button></div>
     </div>
   </div>
   <div id="black" class="layer"></div>
@@ -47459,7 +47469,8 @@ Bad Bone Indices = ` + p;
         } }, set: r => { try {
             localStorage.setItem("night-s7", JSON.stringify(r));
         }
-        catch { } } }, Zn = { sens: 1, bright: 1, fov: 75, quality: "performance", bob: !0, sound: !0, ...rZ.get() }, Eie = r => Math.atan2(Math.sin(r), Math.cos(r)), Ro = (r, e, t) => Math.max(e, Math.min(t, r)), wS = matchMedia("(pointer: coarse)").matches;
+        catch { } } }, Zn = { sens: 1, bright: 1, fov: 75, quality: "performance", bob: !0, sound: !0, ...rZ.get() }, Eie = r => Math.atan2(Math.sin(r), Math.cos(r)), Ro = (r, e, t) => Math.max(e, Math.min(t, r)), wS = matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+ document.documentElement.classList.toggle("touch-enabled", wS);
     // ---------------------------------------------------------------- audio
     // Plays public/sounds/<name>.mp3 when present, otherwise a synthesised stand-in.
     function makeAudio() {
@@ -47742,7 +47753,7 @@ Bad Bone Indices = ` + p;
             lights(world.step > 1 ? 0 : .55); if (world.step >= 7) lights(.35);
             goal(goals()); shadows(); lockMouse();
             if (!solo) measurePing();
-            if (!m.resume) sub("2:40 a.m. Something woke you.", "", 4), later(5, () => world.step === 1 && sub(wS ? "Drag to look. Use the circle to walk. Ping calls your friends." : "WASD move, E use, V camera, Q call your friends.", "", 6));
+            if (!m.resume) sub("2:40 a.m. Something woke you.", "", 4), later(5, () => world.step === 1 && sub(wS ? "Drag the screen to look. Use the circle to walk. Hold Run to sprint. Use the buttons to interact or call friends." : "WASD move, E use, V camera, Q call your friends.", "", 6));
         }
         function snapshot(m) {
             if (!me) return;
@@ -47851,13 +47862,19 @@ Bad Bone Indices = ` + p;
         }
         let look = (dx, dy, k) => { if (paused || P.lock) return; P.yaw -= dx * k * Zn.sens; P.pitch = Ro(P.pitch - dy * k * Zn.sens, -1.25, 1.1); };
         let drag = null;
-        canvas.addEventListener("pointerdown", e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (e.pointerType === "mouse" && !paused) lockMouse(); });
-        addEventListener("pointerup", () => drag = null); addEventListener("pointercancel", () => drag = null);
+        canvas.addEventListener("pointerdown", e => {
+            if (paused || drag) return;
+            drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            if (e.pointerType === "touch") { try { canvas.setPointerCapture(e.pointerId); } catch {} }
+            if (e.pointerType === "mouse" && !paused) lockMouse();
+        });
+        for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) addEventListener(n, e => { if (drag?.id === e.pointerId) drag = null; });
+        addEventListener("blur", () => drag = null);
         addEventListener("pointermove", e => { if (document.pointerLockElement === canvas) return look(e.movementX, e.movementY, .0023); if (drag && e.pointerId === drag.id) look(e.clientX - drag.x, e.clientY - drag.y, .0055), drag.x = e.clientX, drag.y = e.clientY; });
         canvas.addEventListener("wheel", e => { e.preventDefault(); camDist = Ro(camDist + e.deltaY * .001, .7, 3); }, { passive: false });
         let toggleView = () => { if (!paused && !P.lock) view = view === "first" ? "third" : "first"; };
-        let toggleTorch = () => { if (world?.torch && !paused) torchOn = !torchOn, sfx.click(); };
-        let crouch = () => { if (!paused && !P.lock) P.crouch = !P.crouch; };
+        let toggleTorch = () => { if (world?.torch && !paused) { torchOn = !torchOn; sfx.click(); $t("bTorch").setAttribute("aria-pressed", String(torchOn)); } };
+        let crouch = () => { if (!paused && !P.lock) { P.crouch = !P.crouch; $t("bCrouch").setAttribute("aria-pressed", String(P.crouch)); } };
         let use = () => { if (!paused && !P.down && focus) focus.fn(); };
         let pinged = 0, ping = () => { if (!paused && me && clock - pinged > 1.5) pinged = clock, act("ping", { x: P.x, z: P.z }); };
         let menu = () => { if (!me || over || !$t("doc").hidden || $t("menu").open) return; paused = true; keys.clear(); document.exitPointerLock?.(); $t("menu").showModal(); };
@@ -47869,11 +47886,29 @@ Bad Bone Indices = ` + p;
         });
         addEventListener("keyup", e => keys.delete(e.code)); addEventListener("blur", () => keys.clear());
         $t("menu").addEventListener("close", () => { paused = false; lockMouse(); }); $t("menuBtn").onclick = menu;
-        let pad = $t("stick"), padId = null, padMove = e => { let r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, k = Math.max(1, Math.hypot(x, y) / (r.width / 2)); stick.x = x / k / (r.width / 2); stick.y = y / k / (r.height / 2); pad.firstElementChild.style.transform = `translate(${stick.x * 34}px,${stick.y * 34}px)`; };
-        pad.addEventListener("pointerdown", e => { padId = e.pointerId; pad.setPointerCapture(padId); padMove(e); e.stopPropagation(); }); pad.addEventListener("pointermove", e => { if (e.pointerId === padId) padMove(e), e.stopPropagation(); });
-        for (let n of ["pointerup", "pointercancel"]) pad.addEventListener(n, () => { padId = null; stick.x = stick.y = 0; pad.firstElementChild.style.transform = ""; });
+        let pad = $t("stick"), padId = null, padMove = e => { let r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, k = Math.max(1, Math.hypot(x, y) / (r.width / 2)); stick.x = x / k / (r.width / 2); stick.y = y / k / (r.height / 2); pad.firstElementChild.style.transform = `translate(${stick.x * r.width * .28}px,${stick.y * r.height * .28}px)`; };
+        pad.addEventListener("pointerdown", e => { if (padId !== null) return; padId = e.pointerId; pad.setPointerCapture(padId); padMove(e); e.stopPropagation(); }); pad.addEventListener("pointermove", e => { if (e.pointerId === padId) padMove(e), e.stopPropagation(); });
+        let resetPad = e => { if (e && e.pointerId !== padId) return; padId = null; stick.x = stick.y = 0; pad.firstElementChild.style.transform = ""; };
+        for (let n of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(n, resetPad);
+        addEventListener("blur", () => resetPad());
         $t("bUse").onclick = use; $t("bView").onclick = toggleView; $t("bTorch").onclick = toggleTorch; $t("bCrouch").onclick = crouch; $t("bPing").onclick = ping;
-        $t("bBreath").addEventListener("pointerdown", () => keys.add("Space")); for (let n of ["pointerup", "pointercancel", "pointerleave"]) $t("bBreath").addEventListener(n, () => keys.delete("Space"));
+        function touchHold(id, key) {
+            const button = $t(id); let pointer = null;
+            const release = e => {
+                if (e && e.pointerId !== pointer) return;
+                pointer = null; keys.delete(key); button.setAttribute("aria-pressed", "false");
+            };
+            button.addEventListener("pointerdown", e => {
+                if (paused || pointer !== null) return;
+                e.preventDefault(); pointer = e.pointerId; keys.add(key);
+                button.setAttribute("aria-pressed", "true");
+                try { button.setPointerCapture(pointer); } catch {}
+            });
+            for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(n, release);
+            addEventListener("blur", () => release());
+            $t("menu").addEventListener("close", () => release());
+        }
+        touchHold("bBreath", "TouchBreath"); touchHold("bSprint", "TouchSprint");
         if (Zn.volume === undefined) Zn.volume = .8;
         for (let k of ["sens", "fov", "bright", "quality", "bob", "sound", "volume"]) {
             let el = $t("o_" + k); el.type === "checkbox" ? el.checked = Zn[k] : el.value = Zn[k];
@@ -47887,9 +47922,9 @@ Bad Bone Indices = ` + p;
             let f = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) - stick.y, s = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) + stick.x;
             if (paused || P.lock || P.down) f = s = 0;
             let len = Math.hypot(f, s); if (len > 1) f /= len, s /= len;
-            let run = (keys.has("ShiftLeft") || keys.has("ShiftRight")) && !P.crouch && len > .1 && P.stamina > (P.winded ? .35 : 0);
+            let run = (keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("TouchSprint")) && !P.crouch && len > .1 && P.stamina > (P.winded ? .35 : 0);
             P.stamina = Ro(P.stamina + dt * (run ? -.22 : .14), 0, 1); if (P.stamina <= 0) P.winded = true; else if (P.stamina > .35) P.winded = false;
-            let want = !paused && !P.down && keys.has("Space");
+            let want = !paused && !P.down && (keys.has("Space") || keys.has("TouchBreath"));
             holding = want && P.air > (holding ? 0 : .2); P.air = Ro(P.air + dt * (holding ? -.17 : .25), 0, 1);
             let speed = P.crouch ? .85 : run ? 2.9 : 1.5, sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
             let dx = (sin * f - cos * s) * speed * dt, dz = (cos * f + sin * s) * speed * dt, x0 = P.x, z0 = P.z;
